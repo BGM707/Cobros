@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BJ soluciones informaticas cloud note billing </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&display=swap');
+        body { background-color: #0f172a; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .watermark {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 80px; font-weight: 900; opacity: 0.08;
+            pointer-events: none; text-transform: uppercase;
+            border: 10px solid; padding: 10px 30px; border-radius: 20px;
+            z-index: 0; white-space: nowrap; transition: all 0.3s ease;
+        }
+        .watermark-pagado { color: #16a34a; border-color: #16a34a; opacity: 0.12; }
+        .watermark-pendiente { color: #dc2626; border-color: #dc2626; }
+        @media print { .no-print { display: none; } body { background: white; padding: 0; } .invoice-paper { box-shadow: none !important; border: none !important; margin: 0 !important; width: 100% !important; } }
+    </style>
+</head>
+<body class="p-0 md:p-8">
+
+    <div class="no-print max-w-6xl mx-auto bg-slate-800 p-6 rounded-b-3xl md:rounded-3xl shadow-2xl mb-10 border border-slate-700">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-xl font-black text-white flex items-center gap-2">
+                <i class="fas fa-file-invoice-dollar text-blue-400"></i> BJ SERVICIOS
+INFORMÁTICOS SpA
+            </h1>
+            <div class="flex gap-2">
+                <button onclick="window.print()" class="bg-slate-700 text-white font-bold py-2 px-4 rounded-xl text-xs uppercase transition-all shadow-lg italic hover:bg-slate-600">PDF / Imprimir</button>
+                <button onclick="enviarWSP()" class="bg-green-600 text-white font-bold py-2 px-4 rounded-xl text-xs uppercase transition-all shadow-lg flex items-center gap-2 hover:bg-green-500">
+                    <i class="fab fa-whatsapp text-lg"></i> COBRAR
+                </button>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="space-y-3">
+                <label class="text-blue-400 text-[10px] font-black uppercase tracking-widest">Cliente y Contacto</label>
+                <input type="text" id="in-cliente" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-sm" value="GYC MANTENCIÓN SPA">
+                <input type="text" id="in-rut" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-sm" value="77.401.522-1">
+                <input type="tel" id="in-tel" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-sm" value="+569">
+            </div>
+
+            <div class="space-y-3">
+                <label class="text-blue-400 text-[10px] font-black uppercase tracking-widest">Detalles del Servicio</label>
+                <input type="text" id="in-folio" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-sm font-bold" value="2026-002">
+                <input type="text" id="in-servicio-titulo" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-sm" value="Soporte, Mantenimiento & Seguridad Node.js">
+                <textarea id="in-servicio-desc" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-[11px] h-14" placeholder="Descripción adicional..."></textarea>
+            </div>
+
+            <div class="space-y-3">
+                <label class="text-blue-400 text-[10px] font-black uppercase tracking-widest">Periodo y Monto</label>
+                <input type="month" id="periodo" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-sm font-bold" value="2026-02">
+                <input type="number" id="in-neto" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-sm font-bold" value="25000">
+                <select id="estado" onchange="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white uppercase font-bold">
+                    <option value="pendiente">🔴 PENDIENTE</option>
+                    <option value="pagado">🟢 PAGADO</option>
+                </select>
+            </div>
+
+            <div class="space-y-3">
+                <label class="text-blue-400 text-[10px] font-black uppercase tracking-widest">Cuenta de Depósito</label>
+                <input type="text" id="in-banco" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-[11px]" value="Mercado Pago (C. Vista)">
+                <input type="text" id="in-cuenta" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-[11px]" value="1047904829">
+                <input type="text" id="in-titular" oninput="sync()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-[11px]" value="Benjamín González Medina">
+            </div>
+        </div>
+    </div>
+
+    <div id="documento" class="invoice-paper max-w-[210mm] min-h-[297mm] mx-auto bg-white text-slate-800 p-8 md:p-16 rounded-sm shadow-2xl relative overflow-hidden flex flex-col">
+        
+        <div id="watermark-text" class="watermark watermark-pendiente">PENDIENTE</div>
+
+        <div class="flex justify-between items-start mb-12 border-b-4 border-slate-900 pb-8 relative z-10">
+            <div>
+                <h2 class="text-3xl font-black tracking-tighter text-slate-900 leading-none mb-2 italic uppercase">BJ SERVICIOS <br>INFORMÁTICOS <span class="text-blue-600">SpA</span></h2>
+                <p class="text-[10px] font-bold text-slate-400 tracking-[0.3em]">RUT: 78.332.298-6</p>
+            </div>
+            <div class="bg-slate-100 p-4 rounded-2xl border border-slate-200 text-center min-w-[150px]">
+                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest italic">Aviso de Cobro</p>
+                <p id="out-folio" class="text-xl font-black text-slate-800 tracking-tighter">#INV-2026-002</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12 relative z-10">
+            <div>
+                <p class="text-[9px] font-black text-blue-600 uppercase mb-2">Cliente Receptor:</p>
+                <p id="out-cliente" class="font-black text-lg text-slate-900">GYC MANTENCIÓN SPA</p>
+                <p id="out-rut" class="text-sm text-slate-500 font-bold italic">RUT: 77.401.522-1</p>
+            </div>
+            <div class="bg-slate-50 p-6 rounded-2xl border-2 border-slate-100">
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center text-[10px]">
+                        <span class="text-slate-400 font-black">FECHA EMISIÓN:</span>
+                        <span id="display-emision" class="font-black text-slate-700">12 DE FEBRERO, 2026</span>
+                    </div>
+                    <div class="flex justify-between items-center text-[10px] bg-blue-600 text-white p-1 px-3 rounded-full font-bold">
+                        <span>SERVICIO MES:</span>
+                        <span id="display-mes-servicio">ENERO 2026</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-slate-200">
+                        <span class="text-slate-400 text-[10px] font-black">VENCIMIENTO:</span>
+                        <span id="display-vencimiento" class="text-sm font-black text-red-600">22 DE FEBRERO, 2026</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-grow relative z-10">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b-2 border-slate-900 text-[9px] uppercase font-black text-slate-400">
+                        <th class="text-left py-4">Descripción del Servicio Técnico</th>
+                        <th class="text-right py-4">Monto Neto</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    <tr>
+                        <td class="py-10 pr-10">
+                            <p id="out-servicio-titulo" class="font-black text-md text-slate-800 uppercase tracking-tighter">Soporte, Mantenimiento & Seguridad Node.js</p>
+                            <p class="text-[10px] text-slate-500 mt-2 italic leading-relaxed">
+                                <span id="out-servicio-desc">Corresponde al mantenimiento integral y disponibilidad 24/7 ejecutada durante el mes de </span> <strong id="mes-strong">Enero</strong> para www.gycmantencion.cl.
+                            </p>
+                        </td>
+                        <td id="out-neto" class="text-right font-black text-lg text-slate-900 italic">$25.000</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-auto pt-8 border-t-2 border-slate-100 relative z-10">
+            <div class="flex flex-col md:flex-row justify-between items-end gap-6">
+                <div class="bg-slate-900 text-white p-6 rounded-3xl w-full md:w-1/2 shadow-xl border-l-8 border-blue-600">
+                    <p class="text-[8px] font-bold text-blue-400 uppercase mb-3 tracking-[0.2em]">Canal de Transferencia</p>
+                    <div class="space-y-1 text-[10px] font-mono uppercase opacity-90">
+                        <p>Banco: <span id="out-banco">Mercado Pago (C. Vista)</span></p>
+                        <p>Cuenta: <span id="out-cuenta">1047904829</span></p>
+                        <p>Nombre: <span id="out-titular">Benjamín González Medina</span></p>
+                        <p>RUT: 19.716.055-1</p>
+                    </div>
+                </div>
+                <div class="w-full md:w-1/3 space-y-2">
+                    <div class="flex justify-between px-2 text-[10px] font-bold text-slate-400 uppercase">
+                        <span>Neto</span><span id="val-neto">$25.000</span>
+                    </div>
+                    <div class="flex justify-between px-2 text-[10px] font-bold text-slate-400 uppercase">
+                        <span>IVA (19%)</span><span id="val-iva">$4.750</span>
+                    </div>
+                    <div class="bg-blue-600 text-white p-4 rounded-2xl flex justify-between items-center shadow-lg">
+                        <span class="text-[8px] font-black uppercase italic tracking-widest">Total CLP</span>
+                        <span id="val-total" class="text-2xl font-black">$29.750</span>
+                    </div>
+                </div>
+            </div>
+            <p class="text-center mt-10 text-[7px] font-bold text-slate-300 uppercase tracking-[0.4em] italic leading-relaxed">
+                Aviso generado por cloud BJ SERVICIOS INFORMÁTICOS SpA <br> Para consultas o reclamos, contáctanos al +56941228089
+            </p>
+        </div>
+    </div>
+
+    <script>
+        function sync() {
+            // Cliente
+            document.getElementById('out-cliente').innerText = document.getElementById('in-cliente').value;
+            document.getElementById('out-rut').innerText = "RUT: " + document.getElementById('in-rut').value;
+
+            // Folio y Servicio
+            document.getElementById('out-folio').innerText = "#INV-" + document.getElementById('in-folio').value;
+            document.getElementById('out-servicio-titulo').innerText = document.getElementById('in-servicio-titulo').value;
+            
+            const descPersonalizada = document.getElementById('in-servicio-desc').value;
+            if(descPersonalizada.trim() !== "") {
+                document.getElementById('out-servicio-desc').innerText = descPersonalizada + " ";
+            } else {
+                document.getElementById('out-servicio-desc').innerText = "Corresponde al mantenimiento integral ejecutado durante el mes de ";
+            }
+
+            // Datos Bancarios
+            document.getElementById('out-banco').innerText = document.getElementById('in-banco').value;
+            document.getElementById('out-cuenta').innerText = document.getElementById('in-cuenta').value;
+            document.getElementById('out-titular').innerText = document.getElementById('in-titular').value;
+
+            // Lógica de fechas
+            const val = document.getElementById('periodo').value;
+            const emision = new Date(val + "-12T12:00:00");
+            const vencimiento = new Date(val + "-22T12:00:00");
+            const servicio = new Date(val + "-15T12:00:00");
+            servicio.setMonth(servicio.getMonth() - 1);
+
+            const optMes = { month: 'long', year: 'numeric' };
+            const optFull = { day: 'numeric', month: 'long', year: 'numeric' };
+            const nombreMesServicio = servicio.toLocaleDateString('es-ES', { month: 'long' });
+            
+            document.getElementById('display-emision').innerText = emision.toLocaleDateString('es-ES', optFull).toUpperCase();
+            document.getElementById('display-vencimiento').innerText = vencimiento.toLocaleDateString('es-ES', optFull).toUpperCase();
+            document.getElementById('display-mes-servicio').innerText = servicio.toLocaleDateString('es-ES', optMes).toUpperCase();
+            document.getElementById('mes-strong').innerText = nombreMesServicio.charAt(0).toUpperCase() + nombreMesServicio.slice(1);
+
+            // Montos
+            const neto = parseInt(document.getElementById('in-neto').value) || 0;
+            const iva = Math.round(neto * 0.19);
+            const total = neto + iva;
+            const fmt = (v) => "$" + v.toLocaleString('es-CL');
+            document.getElementById('out-neto').innerText = fmt(neto);
+            document.getElementById('val-neto').innerText = fmt(neto);
+            document.getElementById('val-iva').innerText = fmt(iva);
+            document.getElementById('val-total').innerText = fmt(total);
+
+            // Estado
+            const estado = document.getElementById('estado').value;
+            const wm = document.getElementById('watermark-text');
+            const vDate = document.getElementById('display-vencimiento');
+            if (estado === 'pagado') {
+                wm.innerText = 'PAGADO';
+                wm.className = 'watermark watermark-pagado';
+                vDate.className = 'text-sm font-black text-green-600';
+            } else {
+                wm.innerText = 'PENDIENTE';
+                wm.className = 'watermark watermark-pendiente';
+                vDate.className = 'text-sm font-black text-red-600';
+            }
+        }
+
+        function enviarWSP() {
+            const tel = document.getElementById('in-tel').value;
+            const cliente = document.getElementById('in-cliente').value;
+            const mesServicio = document.getElementById('display-mes-servicio').innerText;
+            const total = document.getElementById('val-total').innerText;
+            const estado = document.getElementById('estado').value.toUpperCase();
+            
+            const msg = encodeURIComponent(`Hola ${cliente}! 👋 Te envío la nota de cobro [${estado}] correspondiente a los servicios de ${mesServicio}. Total: ${total}. Saludos! 💻`);
+            window.open(`https://wa.me/${tel.replace('+', '').replace(/\s/g, '')}?text=${msg}`);
+        }
+
+        window.onload = sync;
+    </script>
+</body>
+</html>
